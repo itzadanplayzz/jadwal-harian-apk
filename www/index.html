@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<title>Jadwal Harian</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Jadwal Harian</h1>
+  <p id="header-date">—</p>
+</header>
+
+<main>
+  <div id="banner" class="hidden"></div>
+
+  <!-- ============ HALAMAN: HARI INI ============ -->
+  <section id="page-today" class="page active">
+    <div class="card">
+      <div class="progress-top">
+        <div class="ring" id="ring"><span id="ring-text">0%</span></div>
+        <div>
+          <div style="font-size:15px;font-weight:800" id="progress-text">0 dari 0 selesai</div>
+          <div class="muted" id="progress-sub">Tambah tugas pertamamu di bawah.</div>
+          <div style="margin-top:8px"><span class="streak">🔥 <span id="streak-num">0</span> hari</span><br><span class="streak-label">streak berturut-turut</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="date-nav">
+      <button class="btn secondary small" id="btn-prev-day" type="button">‹ Kemarin</button>
+      <strong id="selected-date-label">Hari ini</strong>
+      <button class="btn secondary small" id="btn-next-day" type="button">Besok ›</button>
+    </div>
+    <div style="margin-bottom:12px">
+      <input type="date" id="date-picker" aria-label="Pilih tanggal">
+    </div>
+
+    <div id="task-list"></div>
+
+    <button class="btn" id="btn-add" type="button">+ Tambah Jadwal</button>
+    <p class="muted small" style="text-align:center;margin-top:10px">Centang tugas setelah selesai. Centang tersimpan per tanggal.</p>
+  </section>
+
+  <!-- ============ HALAMAN: REKAP ============ -->
+  <section id="page-recap" class="page">
+    <div class="card">
+      <h2>Rekap Mingguan — 7 hari terakhir</h2>
+      <p class="muted" id="weekly-summary">—</p>
+      <div id="weekly-list"></div>
+    </div>
+
+    <div class="card">
+      <h2>Rekap Bulanan</h2>
+      <p class="muted" id="monthly-summary">—</p>
+      <div class="calendar" id="monthly-calendar"></div>
+      <p class="muted small" style="margin-top:8px">🟢 selesai semua &nbsp; 🟡 sebagian &nbsp; ⬜ belum ada / belum selesai</p>
+    </div>
+
+    <div class="card">
+      <h2>Rekap Tahunan</h2>
+      <p class="muted">Persentase tugas selesai per bulan, 12 bulan terakhir.</p>
+      <div id="yearly-list"></div>
+    </div>
+  </section>
+
+  <!-- ============ HALAMAN: PENGATURAN ============ -->
+  <section id="page-settings" class="page">
+    <div class="card">
+      <h2>Pengaturan Pengingat</h2>
+      <div class="switch-row">
+        <div><b>Notifikasi aktif</b><br><span class="muted">Matikan kalau tidak mau diingatkan sama sekali.</span></div>
+        <label class="switch"><input type="checkbox" id="set-notif"><span class="slider"></span></label>
+      </div>
+      <div class="switch-row">
+        <div><b>Pengingat harian</b><br><span class="muted">Diingatkan sekali sehari kalau masih ada tugas yang belum dicentang.</span></div>
+        <label class="switch"><input type="checkbox" id="set-daily"><span class="slider"></span></label>
+      </div>
+      <label for="set-daily-time">Jam pengingat harian</label>
+      <input type="time" id="set-daily-time" value="20:00">
+      <div class="btn-row">
+        <button class="btn" id="btn-test-notif" type="button">🔔 Tes Pengingat</button>
+        <button class="btn secondary" id="btn-save-settings" type="button">Simpan</button>
+      </div>
+      <p class="muted small" id="notif-status">Status notifikasi: memeriksa…</p>
+      <p class="muted small">Di APK Android, pengingat dijadwalkan ke sistem lewat plugin Local Notifications, jadi tetap muncul walau aplikasi ditutup. Di browser biasa, pengingat hanya muncul saat aplikasi dibuka.</p>
+    </div>
+
+    <div class="card">
+      <h2>Data</h2>
+      <div class="btn-row">
+        <button class="btn secondary" id="btn-sample" type="button">Isi 2 contoh tugas</button>
+        <button class="btn secondary" id="btn-export" type="button">Ekspor data</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn danger" id="btn-clear" type="button">Hapus semua data</button>
+      </div>
+      <p class="muted small">Semua data tersimpan lokal di perangkat (localStorage di web, dan tetap tersimpan di APK). Tidak ada akun, tidak ada server.</p>
+    </div>
+
+    <div class="card">
+      <h2>Tentang aplikasi ini</h2>
+      <p class="small">Jadwal Harian v1.0.0 — Capacitor + @capacitor/local-notifications.<br>
+      Dibangun agar bisa di-build jadi APK dari HP lewat GitHub Actions. Lihat <b>README-PANDUAN-HP.md</b> di proyek untuk langkah lengkapnya.</p>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button type="button" data-page="today" class="active"><span>📅</span>Hari Ini</button>
+  <button type="button" data-page="recap"><span>📊</span>Rekap</button>
+  <button type="button" data-page="settings"><span>⚙️</span>Pengaturan</button>
+</nav>
+
+<div id="toast" role="status"></div>
+
+<!-- Modal tambah / edit tugas -->
+<div class="modal-back" id="modal-back">
+  <div class="modal">
+    <h2 id="modal-title">Tambah Jadwal</h2>
+    <p class="muted small">Isi judul dan jam, lalu simpan. Pengingat akan dijadwalkan otomatis.</p>
+    <form id="task-form">
+      <input type="hidden" id="f-id">
+      <label for="f-title">Judul tugas</label>
+      <input id="f-title" required maxlength="100" placeholder="Contoh: Olahraga pagi">
+      <label for="f-time">Jam</label>
+      <input type="time" id="f-time" value="07:00" required>
+      <label for="f-category">Kategori</label>
+      <select id="f-category">
+        <option>Kerja</option><option>Belajar</option><option>Olahraga</option>
+        <option>Kesehatan</option><option>Pribadi</option><option>Lainnya</option>
+      </select>
+      <label for="f-priority">Prioritas</label>
+      <select id="f-priority">
+        <option>Rendah</option><option selected>Sedang</option><option>Tinggi</option>
+      </select>
+      <label>Hari pengulangan</label>
+      <div class="days" id="f-days"></div>
+      <div class="btn-row">
+        <button class="btn secondary" type="button" id="btn-cancel-modal">Batal</button>
+        <button class="btn" type="submit">Simpan Jadwal</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
