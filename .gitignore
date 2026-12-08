@@ -1,0 +1,28 @@
+# Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Capacitor / Android — folder android/ dibuat di CI oleh `npx cap add android`
+# dan TIDAK perlu di-commit. Workflow akan membuatnya lalu mem-patch manifest.
+android/
+
+# Build outputs
+dist/
+build/
+*.apk
+*.aab
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+
+# PENTING: package-lock.json HARUS ikut ter-commit agar `npm ci` di GitHub Actions bisa jalan.
+# PENTING: .github/workflows TIDAK di-ignore — workflow build APK harus ikut ter-commit.
+!.github/
+!.github/workflows/
+!.github/workflows/*.yml
