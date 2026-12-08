@@ -1,0 +1,1 @@
+{"appId":"com.akun.jadwalharian","appName":"Jadwal Harian","backgroundColor":"#0f766e","plugins":{"LocalNotifications":{"iconColor":"#0f766e","smallIcon":"ic_stat_icon_config_sample","sound":"beep.wav"}},"server":{"androidScheme":"https"},"webDir":"www"}
