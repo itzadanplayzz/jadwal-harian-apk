@@ -8,6 +8,7 @@
   var KEY_SETTINGS = 'jh_settings_v1';
   var KEY_REMINDED = 'jh_reminded_v1';
   var KEY_PLANK = 'jh_plank_v1';
+  var KEY_NOTES = 'jh_notes_v1';
 
   var CATEGORIES = ['Kerja', 'Belajar', 'Olahraga', 'Kesehatan', 'Pribadi', 'Lainnya'];
   var DAY_NAMES = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -27,6 +28,7 @@
   var settings = load(KEY_SETTINGS, { notificationsEnabled: true, dailyReminderEnabled: true, dailyReminderTime: '20:00' });
   var reminded = load(KEY_REMINDED, {});
   var plankRecords = load(KEY_PLANK, []);
+  var notes = load(KEY_NOTES, []);
   var selectedDate = new Date();
   var selectedDays = [1, 2, 3, 4, 5, 6, 0]; // default: setiap hari
 
@@ -54,7 +56,7 @@
     catch (e) { return fallback; }
   }
   function save(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} }
-  function saveAll() { save(KEY_TASKS, tasks); save(KEY_CHECKS, checks); save(KEY_SETTINGS, settings); save(KEY_REMINDED, reminded); save(KEY_PLANK, plankRecords); }
+  function saveAll() { save(KEY_TASKS, tasks); save(KEY_CHECKS, checks); save(KEY_SETTINGS, settings); save(KEY_REMINDED, reminded); save(KEY_PLANK, plankRecords); save(KEY_NOTES, notes); }
 
   // ---------- statistik ----------
   function tasksForDate(d) {
@@ -110,6 +112,7 @@
     }
     box.innerHTML = list.map(function (t) {
       var done = !!(checks[s] && checks[s][t.id]);
+      var noteCount = notes.filter(function (n) { return n.taskId === t.id; }).length;
       var daysLabel = (!t.days || t.days.length === 7) ? 'Setiap hari'
         : t.days.slice().sort(function (a, b) { return (a + 6) % 7 - ((b + 6) % 7); }).map(function (d) { return DAY_SHORT[d]; }).join(', ');
       return '<div class="task' + (done ? ' done' : '') + '">' +
@@ -119,6 +122,7 @@
         '<div class="badges"><span class="badge cat-' + esc(t.category) + '">' + esc(t.category) + '</span>' +
         '<span class="badge pri-' + esc(t.priority) + '">' + esc(t.priority) + '</span></div></div>' +
         '<div class="task-actions">' +
+        '<button class="icon-btn" type="button" data-notes="' + t.id + '" title="Catatan">📝' + (noteCount ? '<span class="note-count">' + noteCount + '</span>' : '') + '</button>' +
         '<button class="icon-btn" type="button" data-edit="' + t.id + '" title="Edit">✏️</button>' +
         '<button class="icon-btn" type="button" data-del="' + t.id + '" title="Hapus">🗑️</button>' +
         '</div></div>';
@@ -139,6 +143,9 @@
     });
     box.querySelectorAll('[data-del]').forEach(function (b) {
       b.addEventListener('click', function () { deleteTask(b.getAttribute('data-del')); });
+    });
+    box.querySelectorAll('[data-notes]').forEach(function (b) {
+      b.addEventListener('click', function () { openNotes(b.getAttribute('data-notes')); });
     });
   }
 
@@ -334,6 +341,7 @@
     if (!confirm('Hapus jadwal "' + t.title + '"? Centang yang sudah ada untuk tugas ini ikut terhapus dari riwayat.')) return;
     cancelTaskNotification(t);
     tasks = tasks.filter(function (x) { return x.id !== id; });
+    notes = notes.filter(function (n) { return n.taskId !== id; });
     Object.keys(checks).forEach(function (d) { delete checks[d][id]; });
     saveAll();
     renderAll();
@@ -531,6 +539,23 @@
     else toast('Plank ' + fmtDuration(total) + ' tersimpan.');
   });
 
+  document.getElementById('notes-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var taskId = document.getElementById('n-task-id').value;
+    var d = document.getElementById('n-date').value;
+    var text = document.getElementById('n-text').value.trim();
+    if (!taskId || !d) { toast('Pilih tanggal dulu.'); return; }
+    if (!text) { toast('Tulis catatan dulu.'); return; }
+    notes.push({ id: uid(), taskId: taskId, date: d, text: text, ts: Date.now() });
+    save(KEY_NOTES, notes);
+    document.getElementById('n-text').value = '';
+    renderNotesList();
+    renderToday();
+    toast('Catatan disimpan.');
+  });
+  document.getElementById('btn-close-notes').addEventListener('click', closeNotes);
+  document.getElementById('notes-modal-back').addEventListener('click', function (e) { if (e.target === this) closeNotes(); });
+
   document.getElementById('btn-save-settings').addEventListener('click', function () {
     settings.notificationsEnabled = document.getElementById('set-notif').checked;
     settings.dailyReminderEnabled = document.getElementById('set-daily').checked;
@@ -559,6 +584,54 @@
     toast('2 tugas contoh ditambahkan. Hapus dari daftar kalau tidak perlu.');
   });
 
+  // ---------- catatan tugas ----------
+  var notesTaskId = null;
+  function notesForTask(taskId) {
+    return notes.filter(function (n) { return n.taskId === taskId; }).sort(function (a, b) {
+      if (a.date === b.date) return (b.ts || 0) - (a.ts || 0);
+      return a.date < b.date ? 1 : -1;
+    });
+  }
+  function openNotes(taskId) {
+    var t = tasks.find(function (x) { return x.id === taskId; });
+    if (!t) return;
+    notesTaskId = taskId;
+    document.getElementById('notes-modal-title').textContent = 'Catatan: ' + t.title;
+    document.getElementById('notes-modal-sub').textContent = 'Catatan tersimpan per tugas, lengkap dengan tanggal.';
+    document.getElementById('n-task-id').value = taskId;
+    var d = document.getElementById('n-date');
+    if (!d.value) d.value = todayStr();
+    document.getElementById('n-text').value = '';
+    renderNotesList();
+    document.getElementById('notes-modal-back').classList.add('show');
+  }
+  function closeNotes() {
+    document.getElementById('notes-modal-back').classList.remove('show');
+    notesTaskId = null;
+  }
+  function renderNotesList() {
+    var box = document.getElementById('notes-list');
+    var list = notesTaskId ? notesForTask(notesTaskId) : [];
+    if (!list.length) {
+      box.innerHTML = '<div class="empty">Belum ada catatan untuk tugas ini.</div>';
+      return;
+    }
+    box.innerHTML = list.map(function (n) {
+      return '<div class="recap-row"><span>' + fmtDateLong(parseDate(n.date)) + '</span><span class="note-text">' + esc(n.text) + '</span>' +
+        '<button class="icon-btn" type="button" data-note-del="' + n.id + '" title="Hapus">🗑️</button></div>';
+    }).join('');
+    box.querySelectorAll('[data-note-del]').forEach(function (b) {
+      b.addEventListener('click', function () { deleteNote(b.getAttribute('data-note-del')); });
+    });
+  }
+  function deleteNote(id) {
+    if (!confirm('Hapus catatan ini?')) return;
+    notes = notes.filter(function (x) { return x.id !== id; });
+    save(KEY_NOTES, notes);
+    renderNotesList();
+    renderToday();
+  }
+
   // ---------- ekspor data ----------
   // Di APK, tombol download <a download> tidak jalan di WebView Android,
   // jadi data ditulis ke file lalu dibagikan lewat menu berbagi bawaan HP.
@@ -585,7 +658,7 @@
     }
   }
   function exportData() {
-    var data = JSON.stringify({ tasks: tasks, checks: checks, settings: settings, plank: plankRecords }, null, 2);
+    var data = JSON.stringify({ tasks: tasks, checks: checks, settings: settings, plank: plankRecords, notes: notes }, null, 2);
     var filename = 'jadwal-harian-backup.json';
     var FS = null, SH = null;
     try {
@@ -608,9 +681,38 @@
   }
   document.getElementById('btn-export').addEventListener('click', exportData);
 
+  // ---------- impor data (dari file backup hasil Ekspor) ----------
+  document.getElementById('btn-import').addEventListener('click', function () {
+    document.getElementById('import-file').click();
+  });
+  document.getElementById('import-file').addEventListener('change', function (e) {
+    var f = e.target.files && e.target.files[0];
+    if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var data = JSON.parse(reader.result);
+        if (!data || !Array.isArray(data.tasks)) throw new Error('bad backup');
+        tasks = data.tasks;
+        checks = data.checks || {};
+        if (data.settings) settings = data.settings;
+        plankRecords = Array.isArray(data.plank) ? data.plank : [];
+        notes = Array.isArray(data.notes) ? data.notes : [];
+        saveAll();
+        renderAll();
+        rescheduleAllNotifications();
+        toast('Data berhasil diimpor (' + tasks.length + ' tugas).');
+      } catch (err) {
+        toast('File backup tidak valid — impor dibatalkan.');
+      }
+      e.target.value = '';
+    };
+    reader.readAsText(f);
+  });
+
   document.getElementById('btn-clear').addEventListener('click', function () {
-    if (!confirm('Hapus SEMUA tugas, centang, catatan plank, dan riwayat? Tindakan ini tidak bisa dibatalkan.')) return;
-    tasks = []; checks = {}; reminded = {}; plankRecords = [];
+    if (!confirm('Hapus SEMUA tugas, centang, catatan plank, catatan tugas, dan riwayat? Tindakan ini tidak bisa dibatalkan.')) return;
+    tasks = []; checks = {}; reminded = {}; plankRecords = []; notes = [];
     saveAll();
     renderAll();
     toast('Semua data dihapus.');

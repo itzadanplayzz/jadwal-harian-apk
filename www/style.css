@@ -105,3 +105,10 @@ nav button span{display:block;font-size:20px;line-height:1.1}
 .time-field label{margin-top:0}
 .plank-best{font-size:36px;font-weight:800;color:var(--teal-dark);line-height:1.1}
 #plank-list .icon-btn{font-size:16px}
+
+/* ---- Catatan tugas ---- */
+.note-count{font-size:11px;font-weight:800;color:var(--teal-dark);vertical-align:super}
+.note-text{flex:1;text-align:left;word-break:break-word}
+#notes-list{margin-bottom:6px}
+#notes-list .recap-row{align-items:flex-start}
+#notes-list .icon-btn{font-size:16px}

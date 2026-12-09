@@ -131,14 +131,18 @@
         <button class="btn secondary" id="btn-export" type="button">Ekspor data</button>
       </div>
       <div class="btn-row">
+        <button class="btn secondary" id="btn-import" type="button">Impor data</button>
+        <input type="file" id="import-file" accept=".json,application/json" class="hidden">
+      </div>
+      <div class="btn-row">
         <button class="btn danger" id="btn-clear" type="button">Hapus semua data</button>
       </div>
-      <p class="muted small">Semua data tersimpan lokal di perangkat (localStorage di web, dan tetap tersimpan di APK). Tidak ada akun, tidak ada server.</p>
+      <p class="muted small">Semua data tersimpan lokal di perangkat (localStorage di web, dan tetap tersimpan di APK). Tidak ada akun, tidak ada server. Impor memakai file backup hasil Ekspor data.</p>
     </div>
 
     <div class="card">
       <h2>Tentang aplikasi ini</h2>
-      <p class="small">Jadwal Harian v1.1.1 — Capacitor + @capacitor/local-notifications.<br>
+      <p class="small">Jadwal Harian v1.1.2 — Capacitor + @capacitor/local-notifications.<br>
       Dibangun agar bisa di-build jadi APK dari HP lewat GitHub Actions. Lihat <b>README-PANDUAN-HP.md</b> di proyek untuk langkah lengkapnya.</p>
     </div>
   </section>
@@ -178,6 +182,26 @@
       <div class="btn-row">
         <button class="btn secondary" type="button" id="btn-cancel-modal">Batal</button>
         <button class="btn" type="submit">Simpan Jadwal</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal catatan tugas -->
+<div class="modal-back" id="notes-modal-back">
+  <div class="modal">
+    <h2 id="notes-modal-title">Catatan</h2>
+    <p class="muted small" id="notes-modal-sub">—</p>
+    <div id="notes-list"></div>
+    <form id="notes-form">
+      <input type="hidden" id="n-task-id">
+      <label for="n-date">Tanggal</label>
+      <input type="date" id="n-date" required>
+      <label for="n-text">Catatan</label>
+      <textarea id="n-text" rows="3" required maxlength="500" placeholder="Contoh: Lari 2 km, terasa lebih ringan dari kemarin"></textarea>
+      <div class="btn-row">
+        <button class="btn secondary" type="button" id="btn-close-notes">Tutup</button>
+        <button class="btn" type="submit">Simpan Catatan</button>
       </div>
     </form>
   </div>
