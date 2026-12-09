@@ -14,6 +14,11 @@ build/
 *.apk
 *.aab
 
+# Kunci tanda tangan rilis — JANGAN di-commit. Keystore + password ada di GitHub Secrets.
+*.keystore
+*.jks
+.secrets/
+
 # OS / editor
 .DS_Store
 Thumbs.db
