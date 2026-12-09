@@ -98,3 +98,10 @@ nav button span{display:block;font-size:20px;line-height:1.1}
 .modal h2{margin:0 0 4px}
 .empty{border:1.5px dashed #d1d5db;border-radius:var(--radius);padding:22px 16px;text-align:center;color:var(--muted);background:#fff}
 @media (min-width:640px){.modal-back{align-items:center}.modal{border-radius:20px}}
+
+/* ---- Plank ---- */
+.time-inputs{display:flex;gap:10px}
+.time-field{flex:1}
+.time-field label{margin-top:0}
+.plank-best{font-size:36px;font-weight:800;color:var(--teal-dark);line-height:1.1}
+#plank-list .icon-btn{font-size:16px}

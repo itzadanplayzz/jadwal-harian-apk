@@ -7,6 +7,7 @@
   var KEY_CHECKS = 'jh_checks_v1';
   var KEY_SETTINGS = 'jh_settings_v1';
   var KEY_REMINDED = 'jh_reminded_v1';
+  var KEY_PLANK = 'jh_plank_v1';
 
   var CATEGORIES = ['Kerja', 'Belajar', 'Olahraga', 'Kesehatan', 'Pribadi', 'Lainnya'];
   var DAY_NAMES = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -25,6 +26,7 @@
   var checks = load(KEY_CHECKS, {});
   var settings = load(KEY_SETTINGS, { notificationsEnabled: true, dailyReminderEnabled: true, dailyReminderTime: '20:00' });
   var reminded = load(KEY_REMINDED, {});
+  var plankRecords = load(KEY_PLANK, []);
   var selectedDate = new Date();
   var selectedDays = [1, 2, 3, 4, 5, 6, 0]; // default: setiap hari
 
@@ -52,7 +54,7 @@
     catch (e) { return fallback; }
   }
   function save(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} }
-  function saveAll() { save(KEY_TASKS, tasks); save(KEY_CHECKS, checks); save(KEY_SETTINGS, settings); save(KEY_REMINDED, reminded); }
+  function saveAll() { save(KEY_TASKS, tasks); save(KEY_CHECKS, checks); save(KEY_SETTINGS, settings); save(KEY_REMINDED, reminded); save(KEY_PLANK, plankRecords); }
 
   // ---------- statistik ----------
   function tasksForDate(d) {
@@ -202,6 +204,65 @@
     yBox.innerHTML = yRows;
   }
 
+  // ---------- plank ----------
+  function fmtDuration(sec) {
+    var m = Math.floor(sec / 60);
+    var s = sec % 60;
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+  function sortedPlank() {
+    return plankRecords.slice().sort(function (a, b) {
+      if (a.date === b.date) return (b.ts || 0) - (a.ts || 0);
+      return a.date < b.date ? 1 : -1;
+    });
+  }
+  function renderPlank() {
+    var dateInput = document.getElementById('plank-date');
+    if (dateInput && !dateInput.value) dateInput.value = todayStr();
+    var list = sortedPlank();
+    var bestEl = document.getElementById('plank-best');
+    var sumEl = document.getElementById('plank-summary');
+    var box = document.getElementById('plank-list');
+    if (!list.length) {
+      bestEl.textContent = '—';
+      sumEl.textContent = 'Belum ada catatan plank. Isi form di atas lalu simpan.';
+      box.innerHTML = '<div class="empty">Belum ada riwayat plank.</div>';
+      return;
+    }
+    var best = Math.max.apply(null, list.map(function (r) { return r.seconds; }));
+    var bestRec = list.find(function (r) { return r.seconds === best; });
+    var last = list[0];
+    bestEl.textContent = fmtDuration(best);
+    var delta = '';
+    var prev = list[1];
+    if (prev) {
+      var d = last.seconds - prev.seconds;
+      if (d > 0) delta = ' Naik ' + d + ' detik dari catatan sebelumnya. 🎉';
+      else if (d < 0) delta = ' Turun ' + (-d) + ' detik dari catatan sebelumnya.';
+      else delta = ' Sama dengan catatan sebelumnya.';
+    }
+    sumEl.textContent = list.length + ' catatan • Terakhir: ' + fmtDuration(last.seconds) + ' (' + fmtDateLong(parseDate(last.date)) + ') • Rekor: ' + fmtDateLong(parseDate(bestRec.date)) + '.' + delta;
+    box.innerHTML = list.map(function (r) {
+      var pct = best ? Math.round(r.seconds / best * 100) : 0;
+      var isBest = r.seconds === best;
+      return '<div class="recap-row"><span>' + fmtDateLong(parseDate(r.date)) + (isBest ? ' 🏆' : '') + '</span><b>' + fmtDuration(r.seconds) + '</b>' +
+        '<button class="icon-btn" type="button" data-plank-del="' + r.id + '" title="Hapus">🗑️</button></div>' +
+        '<div class="bar"><i style="width:' + pct + '%"></i></div>';
+    }).join('');
+    box.querySelectorAll('[data-plank-del]').forEach(function (b) {
+      b.addEventListener('click', function () { deletePlank(b.getAttribute('data-plank-del')); });
+    });
+  }
+  function deletePlank(id) {
+    var r = plankRecords.find(function (x) { return x.id === id; });
+    if (!r) return;
+    if (!confirm('Hapus catatan plank ' + fmtDuration(r.seconds) + ' (' + fmtDateLong(parseDate(r.date)) + ')?')) return;
+    plankRecords = plankRecords.filter(function (x) { return x.id !== id; });
+    save(KEY_PLANK, plankRecords);
+    renderAll();
+    toast('Catatan plank dihapus.');
+  }
+
   // ---------- render: Pengaturan + banner ----------
   function renderSettings() {
     document.getElementById('set-notif').checked = !!settings.notificationsEnabled;
@@ -222,7 +283,7 @@
     }
   }
 
-  function renderAll() { renderToday(); renderRecap(); renderSettings(); }
+  function renderAll() { renderToday(); renderRecap(); renderPlank(); renderSettings(); }
 
   // ---------- toast ----------
   var toastTimer = null;
@@ -408,6 +469,7 @@
       document.getElementById('page-' + btn.getAttribute('data-page')).classList.add('active');
       window.scrollTo(0, 0);
       if (btn.getAttribute('data-page') === 'recap') renderRecap();
+      if (btn.getAttribute('data-page') === 'plank') renderPlank();
     });
   });
 
@@ -451,6 +513,24 @@
     toast('Jadwal disimpan. Pengingat dijadwalkan di jam ' + data.time + '.');
   });
 
+  document.getElementById('plank-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var d = document.getElementById('plank-date').value;
+    var m = parseInt(document.getElementById('plank-min').value, 10) || 0;
+    var s = parseInt(document.getElementById('plank-sec').value, 10) || 0;
+    if (!d) { toast('Pilih tanggal dulu.'); return; }
+    if (m < 0) m = 0; if (m > 59) m = 59;
+    if (s < 0) s = 0; if (s > 59) s = 59;
+    var total = m * 60 + s;
+    if (total <= 0) { toast('Durasi plank harus lebih dari 0.'); return; }
+    var prevBest = plankRecords.length ? Math.max.apply(null, plankRecords.map(function (r) { return r.seconds; })) : 0;
+    plankRecords.push({ id: uid(), date: d, seconds: total, ts: Date.now() });
+    save(KEY_PLANK, plankRecords);
+    renderAll();
+    if (total > prevBest) toast('Rekor baru! 🎉 Plank ' + fmtDuration(total) + ' tersimpan.');
+    else toast('Plank ' + fmtDuration(total) + ' tersimpan.');
+  });
+
   document.getElementById('btn-save-settings').addEventListener('click', function () {
     settings.notificationsEnabled = document.getElementById('set-notif').checked;
     settings.dailyReminderEnabled = document.getElementById('set-daily').checked;
@@ -479,18 +559,58 @@
     toast('2 tugas contoh ditambahkan. Hapus dari daftar kalau tidak perlu.');
   });
 
-  document.getElementById('btn-export').addEventListener('click', function () {
-    var blob = new Blob([JSON.stringify({ tasks: tasks, checks: checks, settings: settings }, null, 2)], { type: 'application/json' });
-    var a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'jadwal-harian-backup.json';
-    a.click();
-    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
-  });
+  // ---------- ekspor data ----------
+  // Di APK, tombol download <a download> tidak jalan di WebView Android,
+  // jadi data ditulis ke file lalu dibagikan lewat menu berbagi bawaan HP.
+  function downloadFallback(data, filename) {
+    try {
+      var blob = new Blob([data], { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+      toast('Backup diunduh sebagai ' + filename + '.');
+    } catch (e) {
+      toast('Gagal mengekspor data. Coba lagi.');
+    }
+  }
+  function copyFallback(data) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(data).then(function () {
+        toast('Tidak bisa berbagi file — data backup sudah disalin, tempel di catatan.');
+      }, function () { downloadFallback(data, 'jadwal-harian-backup.json'); });
+    } else {
+      downloadFallback(data, 'jadwal-harian-backup.json');
+    }
+  }
+  function exportData() {
+    var data = JSON.stringify({ tasks: tasks, checks: checks, settings: settings, plank: plankRecords }, null, 2);
+    var filename = 'jadwal-harian-backup.json';
+    var FS = null, SH = null;
+    try {
+      if (window.Capacitor && window.Capacitor.Plugins) {
+        FS = window.Capacitor.Plugins.Filesystem;
+        SH = window.Capacitor.Plugins.Share;
+      }
+    } catch (e) {}
+    if (FS && SH) {
+      FS.writeFile({ path: filename, data: data, directory: 'CACHE' }).then(function (res) {
+        return SH.share({ title: 'Backup Jadwal Harian', text: 'Backup data Jadwal Harian', url: res.uri, dialogTitle: 'Simpan / bagikan backup' });
+      }).then(function () {
+        toast('Backup dibagikan — pilih Simpan ke Files / Drive dari menu berbagi.');
+      }).catch(function () {
+        copyFallback(data);
+      });
+      return;
+    }
+    downloadFallback(data, filename);
+  }
+  document.getElementById('btn-export').addEventListener('click', exportData);
 
   document.getElementById('btn-clear').addEventListener('click', function () {
-    if (!confirm('Hapus SEMUA tugas, centang, dan riwayat? Tindakan ini tidak bisa dibatalkan.')) return;
-    tasks = []; checks = {}; reminded = {};
+    if (!confirm('Hapus SEMUA tugas, centang, catatan plank, dan riwayat? Tindakan ini tidak bisa dibatalkan.')) return;
+    tasks = []; checks = {}; reminded = {}; plankRecords = [];
     saveAll();
     renderAll();
     toast('Semua data dihapus.');

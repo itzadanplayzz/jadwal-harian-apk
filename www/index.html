@@ -66,6 +66,42 @@
     </div>
   </section>
 
+  <!-- ============ HALAMAN: PLANK ============ -->
+  <section id="page-plank" class="page">
+    <div class="card">
+      <h2>💪 Catat Plank</h2>
+      <p class="muted">Catat durasi plank-mu tiap kali latihan, biar kelihatan naiknya.</p>
+      <form id="plank-form">
+        <label for="plank-date">Tanggal</label>
+        <input type="date" id="plank-date" required>
+        <div class="time-inputs">
+          <div class="time-field">
+            <label for="plank-min">Menit</label>
+            <input type="number" id="plank-min" min="0" max="59" value="1" required>
+          </div>
+          <div class="time-field">
+            <label for="plank-sec">Detik</label>
+            <input type="number" id="plank-sec" min="0" max="59" value="45" required>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn" type="submit">💪 Simpan Catatan</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Rekor &amp; Perkembangan</h2>
+      <div class="plank-best" id="plank-best">—</div>
+      <p class="muted" id="plank-summary">Belum ada catatan plank.</p>
+    </div>
+
+    <div class="card">
+      <h2>Riwayat Plank</h2>
+      <div id="plank-list"></div>
+    </div>
+  </section>
+
   <!-- ============ HALAMAN: PENGATURAN ============ -->
   <section id="page-settings" class="page">
     <div class="card">
@@ -102,7 +138,7 @@
 
     <div class="card">
       <h2>Tentang aplikasi ini</h2>
-      <p class="small">Jadwal Harian v1.0.0 — Capacitor + @capacitor/local-notifications.<br>
+      <p class="small">Jadwal Harian v1.1.0 — Capacitor + @capacitor/local-notifications.<br>
       Dibangun agar bisa di-build jadi APK dari HP lewat GitHub Actions. Lihat <b>README-PANDUAN-HP.md</b> di proyek untuk langkah lengkapnya.</p>
     </div>
   </section>
@@ -111,6 +147,7 @@
 <nav>
   <button type="button" data-page="today" class="active"><span>📅</span>Hari Ini</button>
   <button type="button" data-page="recap"><span>📊</span>Rekap</button>
+  <button type="button" data-page="plank"><span>💪</span>Plank</button>
   <button type="button" data-page="settings"><span>⚙️</span>Pengaturan</button>
 </nav>
 
