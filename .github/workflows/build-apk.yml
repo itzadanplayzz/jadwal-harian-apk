@@ -44,7 +44,7 @@ jobs:
         env:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
-          openssl enc -d -aes-256-cbc -pbkdf2 -in keystore.enc -out android/app/release.keystore -pass pass:"$KEYSTORE_PASSWORD"
+          openssl enc -d -aes-256-cbc -pbkdf2 -in jadwal-harian-release.keystore.enc -out android/app/release.keystore -pass pass:"$KEYSTORE_PASSWORD"
           openssl pkcs12 -in android/app/release.keystore -nokeys -passin pass:"$KEYSTORE_PASSWORD" -noout
 
       - name: Beri izin eksekusi gradlew
